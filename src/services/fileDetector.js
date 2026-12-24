@@ -19,7 +19,9 @@ export async function inspectFile(buffer, headers, url) {
   const disposition = headers.get('content-disposition') || '';
   const utf = disposition.match(/filename\*=UTF-8''([^;]+)/i);
   const plain = disposition.match(/filename="?([^";]+)"?/i);
-  let name = utf ? decodeURIComponent(utf[1]) : plain?.[1];
+  // fetch() reads header bytes as latin1; servers usually send UTF-8.
+  const utf8 = plain && Buffer.from(plain[1], 'latin1').toString('utf8');
+  let name = utf ? decodeURIComponent(utf[1]) : utf8?.includes('\uFFFD') ? plain[1] : utf8;
   if (!name) name = path.basename(new URL(url).pathname) || 'download';
   name = safeFilename(name);
   const detected = await fileTypeFromBuffer(buffer.subarray(0, 4100)).catch(() => undefined);
