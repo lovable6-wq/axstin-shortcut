@@ -95,6 +95,8 @@ function renderFile(card, file) {
   const download = el('a', 'download', 'DESCARGAR'); download.href = `/api/download/${encodeURIComponent(file.id)}`;
   const copy = el('button', 'ghost', 'COPIAR LINK'), qr = el('button', 'ghost', 'VER QR'), del = el('button', 'ghost', 'ELIMINAR');
   copy.type = qr.type = del.type = 'button';
+  // Same window: TV browsers such as Downloader often ignore new tabs.
+  const open = el('a', 'ghost', 'ABRIR LINK'); open.href = link;
   const image = el('img', 'qr hidden'); image.alt = 'Código QR del link';
   copy.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(link); copy.textContent = 'COPIADO ✓'; setTimeout(() => copy.textContent = 'COPIAR LINK', 1500); }
@@ -102,7 +104,7 @@ function renderFile(card, file) {
   });
   qr.addEventListener('click', () => { if (!image.src) image.src = `/api/qr/${encodeURIComponent(file.id)}`; image.classList.toggle('hidden'); });
   del.addEventListener('click', () => { if (confirm('¿Eliminar este archivo ahora?')) remove(card).catch(e => showNotice(e.message)); });
-  const actions = el('div', 'actions'); actions.append(download, copy, qr, del);
+  const actions = el('div', 'actions'); actions.append(download, open, copy, qr, del);
   // Entries restored from history keep the code they came from as their label.
   const fav = el('button', 'ghost', '★ FAVORITO'); fav.type = 'button';
   fav.addEventListener('click', () => { if (addFavorite(card.label, (file.apk && file.apk.label) || file.name)) fav.textContent = '★ GUARDADO'; });
