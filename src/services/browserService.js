@@ -101,7 +101,11 @@ export async function inspectPublicPage(rawUrl) {
       }));
       const download = document.querySelector('#downloadButton, a#download_link, a[download]');
       const metaRefresh = document.querySelector('meta[http-equiv="refresh" i]')?.content || '';
+      // AFTVnews codes show the target and only navigate to it after a 6s countdown.
+      const redirect = /(^|\.)aftvnews\.com$/.test(location.hostname)
+        ? document.querySelector('#redirect_message a[href]') : null;
       return {
+        redirectUrl: redirect?.href || '',
         title: document.title || '',
         finalUrl: location.href,
         downloadUrl: download?.href || '',

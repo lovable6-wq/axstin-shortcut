@@ -24,9 +24,11 @@ export async function inspectFile(buffer, headers, url) {
   name = safeFilename(name);
   const detected = await fileTypeFromBuffer(buffer.subarray(0, 4100)).catch(() => undefined);
   const ext = path.extname(name).toLowerCase();
-  if (detected && ext && detected.ext && ext !== `.${detected.ext}`) {
+  // An APK is a ZIP container, so content sniffing may report it as zip or jar.
+  const isApk = ext === '.apk' && ['zip', 'jar', 'apk'].includes(detected?.ext);
+  if (detected && ext && detected.ext && ext !== `.${detected.ext}` && !isApk) {
     throw Object.assign(new Error('La extensión del archivo no coincide con su contenido.'), { status: 422 });
   }
-  const mimeType = detected?.mime || (declared !== 'application/octet-stream' ? declared : mime.lookup(name) || 'application/octet-stream');
+  const mimeType = isApk ? 'application/vnd.android.package-archive' : detected?.mime || (declared !== 'application/octet-stream' ? declared : mime.lookup(name) || 'application/octet-stream');
   return { name, mime: mimeType, extension: path.extname(name).slice(1).toUpperCase() || 'BIN', size: buffer.length };
 }
