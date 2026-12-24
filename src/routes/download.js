@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getRecord, readFile, deleteRecord } from '../storage/fileStorage.js';
+import { getRecord, deleteRecord, storageRoot } from '../storage/fileStorage.js';
 import { safeFilename } from '../utils/validation.js';
 const router = Router();
 router.get('/:id', async (req, res, next) => {
@@ -7,10 +7,10 @@ router.get('/:id', async (req, res, next) => {
     const record = getRecord(req.params.id);
     if (!record) return res.status(404).json({ ok: false, error: 'Archivo inexistente o eliminado.' });
     if (record.expiresAt <= Date.now()) { await deleteRecord(record.id); return res.status(410).json({ ok: false, error: 'Enlace expirado.' }); }
-    const file = await readFile(record);
     res.attachment(safeFilename(record.name)); // encodes non-ASCII names
-    res.set({ 'Content-Type': record.mime, 'Content-Length': String(file.length), 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
-    res.send(file);
+    res.set({ 'Content-Type': record.mime, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
+    // Streamed from disk: a large file is never loaded into memory per download.
+    res.sendFile(record.diskName, { root: storageRoot() }, error => { if (error && !res.headersSent) next(error); });
   } catch (e) { next(e); }
 });
 export default router;

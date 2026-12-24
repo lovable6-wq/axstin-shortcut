@@ -25,7 +25,7 @@ export async function inspectFile(buffer, headers, url) {
   if (!name) name = path.basename(new URL(url).pathname) || 'download';
   name = safeFilename(name);
   const detected = await fileTypeFromBuffer(buffer.subarray(0, 4100)).catch(() => undefined);
-  const ext = path.extname(name).toLowerCase();
+  const ext = path.extname(name).toLowerCase().replace(/^\.jpeg$/, '.jpg');
   // An APK is a ZIP container, so content sniffing may report it as zip or jar.
   const isApk = ext === '.apk' && ['zip', 'jar', 'apk'].includes(detected?.ext);
   if (detected && ext && detected.ext && ext !== `.${detected.ext}` && !isApk) {

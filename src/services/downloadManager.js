@@ -16,12 +16,13 @@ async function acquireJob() {
     throw Object.assign(new Error('El servicio está ocupado. Intenta de nuevo en unos momentos.'), { status: 503 });
   }
   await new Promise((resolve, reject) => {
+    const item = { resolve: () => { clearTimeout(timer); activeJobs++; resolve(); } };
     const timer = setTimeout(() => {
-      const index = waitingJobs.findIndex(item => item.resolve === resolve);
+      const index = waitingJobs.indexOf(item);
       if (index >= 0) waitingJobs.splice(index, 1);
       reject(Object.assign(new Error('La solicitud esperó demasiado en la cola.'), { status: 503 }));
     }, Number(process.env.JOB_QUEUE_TIMEOUT_MS || 300000));
-    waitingJobs.push({ resolve: () => { clearTimeout(timer); activeJobs++; resolve(); } });
+    waitingJobs.push(item);
   });
 }
 function releaseJob() {

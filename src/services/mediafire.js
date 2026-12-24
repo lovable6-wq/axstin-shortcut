@@ -6,6 +6,9 @@ import { inspectPublicPage } from './browserService.js';
 export function isMediaFire(url) { try { return new URL(url).hostname === 'mediafire.com' || new URL(url).hostname.endsWith('.mediafire.com'); } catch { return false; } }
 export async function resolveMediaFire(pageUrl) {
   await validateExternalUrl(pageUrl);
+  if (new URL(pageUrl).pathname.startsWith('/folder/')) {
+    throw Object.assign(new Error('Es una carpeta de MediaFire; usa el enlace de un archivo.'), { status: 422 });
+  }
   let browserResult;
   try { browserResult = await inspectPublicPage(pageUrl); } catch { /* static HTML path below */ }
   if (browserResult?.httpStatus >= 400) throw Object.assign(new Error('El archivo de MediaFire no está disponible.'), { status: 404 });

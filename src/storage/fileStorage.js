@@ -17,7 +17,14 @@ export async function initStorage() {
   }
   await persist();
 }
-async function persist() {
+// Writes share one temp file, so they run one after another.
+let pending = Promise.resolve();
+function persist() {
+  const next = pending.then(writeManifest);
+  pending = next.catch(() => {});
+  return next;
+}
+async function writeManifest() {
   const temp = `${manifest}.tmp`;
   await fs.writeFile(temp, JSON.stringify([...records.values()]), { mode: 0o600 });
   await fs.rename(temp, manifest);
