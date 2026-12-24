@@ -2,10 +2,14 @@ import * as cheerio from 'cheerio';
 import { validateExternalUrl } from '../middleware/security.js';
 import { inspectPublicPage } from './browserService.js';
 const timeout = () => Number(process.env.REQUEST_TIMEOUT_MS || 20000);
-export async function followRedirects(rawUrl, { maxRedirects = 8, method = 'GET' } = {}) {
+export async function followRedirects(rawUrl, { maxRedirects = 8, method = 'GET', allowHttpCodePage = false } = {}) {
   let current = rawUrl;
   for (let i = 0; i <= maxRedirects; i++) {
-    const url = await validateExternalUrl(current);
+    // Some AFTVnews codes are only served over HTTP. Host and IP checks still apply.
+    const parsed = new URL(current);
+    const httpCodePage = allowHttpCodePage && parsed.protocol === 'http:' && /(^|\.)aftvnews\.com$/.test(parsed.hostname);
+    const url = await validateExternalUrl(httpCodePage ? current.replace(/^http:/, 'https:') : current);
+    if (httpCodePage) url.protocol = 'http:';
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeout());
     let response;
     try { response = await fetch(url, { method, redirect: 'manual', signal: controller.signal, headers: { 'User-Agent': 'AXSTIN-SHORTCUT/1.0', Accept: '*/*' } }); }
@@ -31,11 +35,12 @@ export async function resolveAftv(input) {
   } catch (error) {
     if (error.status === 403 || error.status === 404) throw error;
     // Network-only resolution remains a safe fallback when browser runtime is unavailable.
-    const result = await followRedirects(input);
+    const result = await followRedirects(input, { allowHttpCodePage: true });
     let finalUrl = result.url;
     if (/(^|\.)aftvnews\.com$/.test(new URL(finalUrl).hostname)) {
       const href = cheerio.load(await result.response.text())('#redirect_message a').attr('href');
-      if (href) finalUrl = new URL(href, finalUrl).toString();
+      // Downloads themselves are always fetched over HTTPS.
+      if (href) finalUrl = new URL(href, finalUrl).toString().replace(/^http:/, 'https:');
     }
     return { ...result, finalUrl, browserFallback: true };
   }

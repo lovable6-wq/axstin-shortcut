@@ -20,7 +20,7 @@ async function acquireJob() {
       const index = waitingJobs.findIndex(item => item.resolve === resolve);
       if (index >= 0) waitingJobs.splice(index, 1);
       reject(Object.assign(new Error('La solicitud esperó demasiado en la cola.'), { status: 503 }));
-    }, Number(process.env.JOB_QUEUE_TIMEOUT_MS || 30000));
+    }, Number(process.env.JOB_QUEUE_TIMEOUT_MS || 300000));
     waitingJobs.push({ resolve: () => { clearTimeout(timer); activeJobs++; resolve(); } });
   });
 }
@@ -41,7 +41,12 @@ async function runProcessInput(parsed, update, ownerToken) {
     const mf = await resolveMediaFire(target);
     target = mf.downloadUrl;
   }
-  const { response, url } = await followRedirects(target);
+  let { response, url } = await followRedirects(target);
+  // Short links only reveal they point to a MediaFire page after redirecting.
+  if (response.ok && isMediaFire(url) && response.headers.get('content-type')?.includes('text/html')) {
+    await response.body?.cancel();
+    ({ response, url } = await followRedirects((await resolveMediaFire(url)).downloadUrl));
+  }
   if (!response.ok) throw Object.assign(new Error(`El destino respondió HTTP ${response.status}.`), { status: 502 });
   update('Detectando archivo');
   if (!looksLikeFile(response.headers, url)) throw Object.assign(new Error('No se detectó un archivo descargable.'), { status: 422 });
@@ -51,14 +56,16 @@ async function runProcessInput(parsed, update, ownerToken) {
   const reader = response.body?.getReader();
   if (!reader) throw Object.assign(new Error('El servidor no entregó contenido descargable.'), { status: 422 });
   const chunks = []; let total = 0; let bodyTimedOut = false;
-  const bodyTimer = setTimeout(() => {
-    bodyTimedOut = true;
-    reader.cancel('download timeout').catch(() => {});
-  }, Number(process.env.REQUEST_TIMEOUT_MS || 20000));
+  const expire = () => { bodyTimedOut = true; reader.cancel('download timeout').catch(() => {}); };
+  // Large files take longer than one request timeout: give up on a stall, or past the overall cap.
+  const stallMs = Number(process.env.REQUEST_TIMEOUT_MS || 20000);
+  let stallTimer = setTimeout(expire, stallMs);
+  const totalTimer = setTimeout(expire, Number(process.env.DOWNLOAD_TIMEOUT_MS || 300000));
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
+      clearTimeout(stallTimer); stallTimer = setTimeout(expire, stallMs);
       total += value.length;
       if (total > maxBytes()) {
         await reader.cancel();
@@ -66,7 +73,7 @@ async function runProcessInput(parsed, update, ownerToken) {
       }
       chunks.push(Buffer.from(value));
     }
-  } finally { clearTimeout(bodyTimer); }
+  } finally { clearTimeout(stallTimer); clearTimeout(totalTimer); }
   if (bodyTimedOut) throw Object.assign(new Error('La descarga superó el tiempo máximo permitido.'), { status: 504 });
   if (total === 0) throw Object.assign(new Error('El archivo está vacío.'), { status: 422 });
   const buffer = Buffer.concat(chunks);
