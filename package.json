@@ -17,7 +17,9 @@
     "file-type": "^19.6.0",
     "helmet": "^8.0.0",
     "mime-types": "^2.1.35",
-    "playwright": "^1.58.0"
+    "playwright": "^1.58.0",
+    "qrcode": "^1.5.4",
+    "undici": "^6.29.2"
   },
   "description": "AXSTIN SHORTCUT - secure temporary public download resolver"
 }

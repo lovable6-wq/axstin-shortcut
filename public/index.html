@@ -10,25 +10,23 @@
   <main class="shell">
     <header class="top">
       <div class="brand"><div class="brand-mark">A<span>↗</span></div><div><strong>AXSTIN</strong><small>SHORTCUT</small></div></div>
-      <div class="top-right"><span class="live-dot"></span><span>RESOLVER ONLINE</span><span class="version">V 2.0</span></div>
+      <div class="top-right"><span class="live-dot"></span><span>EN LÍNEA</span><span class="version">V 2.0</span></div>
     </header>
     <section class="hero">
-      <div class="eyebrow"><span class="eyebrow-line"></span> SMART LINK RESOLUTION <span class="eyebrow-line"></span></div>
-      <h1>One link.<br><span>One shortcut.</span></h1>
-      <p class="subtitle">Resolve public download links with a single step.</p>
+      <div class="eyebrow"><span class="eyebrow-line"></span> DESCARGAS POR CÓDIGO <span class="eyebrow-line"></span></div>
+      <h1>Un código.<br><span>Un link.</span></h1>
+      <p class="subtitle">Pega uno o varios códigos y obtén links temporales para descargar.</p>
       <form id="resolve-form" class="resolver glass">
-        <label for="input">PASTE A CODE OR SOURCE URL</label>
-        <div class="input-row"><div class="input-icon">↳</div><input id="input" autocomplete="off" placeholder="AFTVnews code or public URL..." required><button id="resolve-btn">RESOLVE <span>↗</span></button></div>
-        <div class="form-foot"><span><i></i> HTTPS SOURCE VALIDATION</span><span>12 MIN TEMPORARY LINK</span></div>
+        <label for="input">CÓDIGOS O ENLACES (HASTA 20)</label>
+        <div class="input-row"><div class="input-icon">↳</div><textarea id="input" rows="2" autocomplete="off" placeholder="5634064 6956987 …" required></textarea><button id="resolve-btn">GENERAR <span>↗</span></button></div>
+        <div class="form-foot"><span><i></i> CONEXIÓN HTTPS VERIFICADA</span><span>LINKS DE 12 MINUTOS</span></div>
       </form>
-      <section id="progress" class="progress glass hidden" aria-live="polite">
-        <div class="spinner"></div><div class="progress-copy"><strong id="stage">Waiting for input</strong><small id="detail">Preparing secure resolution...</small></div><span class="progress-tag">WORKING</span>
-      </section>
-      <section id="result" class="result glass hidden" aria-live="polite"></section>
       <div id="notice" class="notice hidden" role="status"></div>
-      <div class="feature-row"><div><b>01</b><span>RESOLVE</span></div><div><b>02</b><span>VERIFY</span></div><div><b>03</b><span>DOWNLOAD</span></div></div>
+      <div id="toolbar" class="toolbar hidden"><span id="count"></span><button id="delete-all" type="button" class="ghost">BORRAR TODOS</button></div>
+      <section id="results" aria-live="polite"></section>
+      <div class="feature-row"><div><b>01</b><span>PEGA</span></div><div><b>02</b><span>VERIFICA</span></div><div><b>03</b><span>DESCARGA</span></div></div>
     </section>
-    <footer><span>AXSTIN SHORTCUT © 2026</span><span>PUBLIC SOURCES · TEMPORARY STORAGE</span></footer>
+    <footer><span>AXSTIN SHORTCUT © 2026</span><span>FUENTES PÚBLICAS · ALMACENAMIENTO TEMPORAL</span></footer>
   </main>
   <script src="/app.js" defer></script>
 </body></html>
