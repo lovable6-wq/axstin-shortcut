@@ -16,3 +16,17 @@ test('APK card shows device and only sensitive permissions', () => {
   assert.equal(deviceFor({}), 'Celular o tablet');
   assert.equal(deviceFor({ usesFeatures: [{ name: 'android.software.leanback' }] }), 'Solo TV');
 });
+
+test('short link is four letters at the root, in any case', async () => {
+  const { saveFile, initStorage } = await import('../src/storage/fileStorage.js');
+  const { default: app } = await import('../src/app.js');
+  await initStorage();
+  const record = await saveFile({ id: 'shorttest', ownerToken: 't', file: Buffer.from('x'), meta: { name: 'a.bin', mime: 'application/octet-stream', size: 1 }, source: 'test' });
+  assert.match(record.short, /^[a-z]{4}$/);
+  const server = app.listen(0);
+  try {
+    const res = await fetch(`http://127.0.0.1:${server.address().port}/${record.short.toUpperCase()}`, { redirect: 'manual' });
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get('location'), '/api/download/shorttest');
+  } finally { server.close(); }
+});

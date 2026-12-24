@@ -43,7 +43,7 @@ function tile(item) {
         }
         if (data.state === 'error') throw new Error(data.error);
         if (data.state === 'available') {
-          status.textContent = 'Listo. Descargando… ' + location.host + '/d/' + data.file.short;
+          status.textContent = 'Listo. Descargando… ' + location.host + '/' + data.file.short;
           location.href = '/api/download/' + data.file.id;
           break;
         }

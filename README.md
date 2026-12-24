@@ -41,7 +41,7 @@ El almacenamiento debe estar en el volumen montado, no en el filesystem efímero
 - `/tv` — página para la TV con los favoritos
 - `GET|PUT /api/lists/:code` — lista de favoritos (8 dígitos; escribir requiere la credencial del teléfono)
 
-- `GET /d/:short` — link corto de 6 dígitos para descargar desde la TV
+- `GET /:short` — link corto de 4 letras para descargar desde la TV
 - `GET /api/qr/:id` — QR del link corto
 
 - `POST /api/resolve` `{ "input": "5634064" }`
