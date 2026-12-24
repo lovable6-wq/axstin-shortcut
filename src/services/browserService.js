@@ -12,12 +12,13 @@ const timeoutMs = Math.max(5000, Number(process.env.BROWSER_TIMEOUT_MS || 18000)
 async function acquire() {
   if (active < maxConcurrent) { active++; return; }
   await new Promise((resolve, reject) => {
+    const item = { resolve: () => { clearTimeout(timer); active++; resolve(); } };
     const timer = setTimeout(() => {
-      const index = queue.findIndex(x => x.resolve === resolve);
+      const index = queue.indexOf(item);
       if (index >= 0) queue.splice(index, 1);
       reject(Object.assign(new Error('El navegador está ocupado; intenta de nuevo.'), { status: 503 }));
     }, timeoutMs);
-    queue.push({ resolve: () => { clearTimeout(timer); active++; resolve(); } });
+    queue.push(item);
   });
 }
 function release() {
