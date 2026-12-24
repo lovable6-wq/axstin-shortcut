@@ -69,6 +69,18 @@ async function remove(card) {
   forget(card.dataset.file); clearInterval(card.timer);
   renderMessage(card, 'ELIMINADO', 'El archivo se eliminó y su link ya no funciona.');
 }
+function apkCard(apk) {
+  const box = el('div', 'apk');
+  if (apk.icon) { const icon = el('img'); icon.src = apk.icon; icon.alt = ''; box.append(icon); }
+  const info = el('div');
+  info.append(el('b', '', [apk.label || apk.package, apk.version].filter(Boolean).join(' · ')));
+  info.append(el('small', '', [apk.device, apk.android && `Android ${apk.android} o más`].filter(Boolean).join(' · ')));
+  if (apk.package) info.append(el('small', '', apk.package));
+  const tags = el('div', 'tags');
+  tags.append(...(apk.permissions.length ? apk.permissions.map(p => el('span', '', p)) : [el('span', 'safe', 'Sin permisos sensibles')]));
+  info.append(tags); box.append(info);
+  return box;
+}
 function renderFile(card, file) {
   card.dataset.file = file.id;
   const link = `${location.origin}/d/${file.short}`;
@@ -90,7 +102,11 @@ function renderFile(card, file) {
   qr.addEventListener('click', () => { if (!image.src) image.src = `/api/qr/${encodeURIComponent(file.id)}`; image.classList.toggle('hidden'); });
   del.addEventListener('click', () => { if (confirm('¿Eliminar este archivo ahora?')) remove(card).catch(e => showNotice(e.message)); });
   const actions = el('div', 'actions'); actions.append(download, copy, qr, del);
-  card.replaceChildren(head(card, '● DISPONIBLE'), el('div', 'file-name', file.name), meta, track, short, actions, image);
+  // Entries restored from history keep the code they came from as their label.
+  const fav = el('button', 'ghost', '★ FAVORITO'); fav.type = 'button';
+  fav.addEventListener('click', () => { if (addFavorite(card.label, file.apk?.label || file.name)) fav.textContent = '★ GUARDADO'; });
+  actions.append(fav);
+  card.replaceChildren(head(card, '● DISPONIBLE'), el('div', 'file-name', file.name), ...(file.apk ? [apkCard(file.apk)] : []), meta, track, short, actions, image);
 
   const lifetime = 12 * 60_000;
   const tick = () => {

@@ -22,6 +22,11 @@
         <div class="form-foot"><span><i></i> CONEXIÓN HTTPS VERIFICADA</span><span>LINKS DE 12 MINUTOS</span></div>
       </form>
       <div id="notice" class="notice hidden" role="status"></div>
+      <section id="favorites" class="favorites glass hidden">
+        <div class="result-head"><span class="kicker">FAVORITOS</span><a href="/tv">VER EN TV</a></div>
+        <div id="fav-list"></div>
+        <p class="detail">En la tele abre <b>/tv</b> y escribe <b id="tv-code"></b></p>
+      </section>
       <div id="toolbar" class="toolbar hidden"><span id="count"></span><button id="delete-all" type="button" class="ghost">BORRAR TODOS</button></div>
       <section id="results" aria-live="polite"></section>
       <div class="feature-row"><div><b>01</b><span>PEGA</span></div><div><b>02</b><span>VERIFICA</span></div><div><b>03</b><span>DESCARGA</span></div></div>
@@ -29,4 +34,5 @@
     <footer><span>AXSTIN SHORTCUT © 2026</span><span>FUENTES PÚBLICAS · ALMACENAMIENTO TEMPORAL</span></footer>
   </main>
   <script src="/app.js" defer></script>
+  <script src="/favorites.js" defer></script>
 </body></html>

@@ -30,6 +30,7 @@ async function writeManifest() {
   await fs.writeFile(temp, JSON.stringify([...records.values()]), { mode: 0o600 });
   await fs.rename(temp, manifest);
 }
+export async function setApkInfo(record, apk) { record.apk = apk; await persist(); }
 export function getRecord(id) { return records.get(id); }
 export function getByShort(code) { return allRecords().find(r => r.short === code); }
 // Digits only: it is typed with a TV remote.

@@ -1,7 +1,9 @@
 import { resolveAftv, followRedirects } from './aftvResolver.js';
 import { isMediaFire, resolveMediaFire } from './mediafire.js';
 import { looksLikeFile, inspectFile } from './fileDetector.js';
-import { saveFile } from '../storage/fileStorage.js';
+import { saveFile, setApkInfo, storageRoot } from '../storage/fileStorage.js';
+import { readApkInfo } from './apkInfo.js';
+import path from 'node:path';
 import { newId } from '../utils/identifiers.js';
 
 const maxBytes = () => Number(process.env.MAX_FILE_SIZE_MB || 250) * 1024 * 1024;
@@ -90,6 +92,10 @@ async function runProcessInput(parsed, update, ownerToken) {
     id, ownerToken, file: buffer, meta,
     source: parsed.kind === 'aftv' ? 'AFTVnews' : new URL(parsed.url).hostname
   });
+  if (record.extension === 'APK') {
+    update('Leyendo la app');
+    await setApkInfo(record, await readApkInfo(path.join(storageRoot(), record.diskName)));
+  }
   return { record, ownerToken };
 }
 

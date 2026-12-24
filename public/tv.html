@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AXSTIN TV</title>
+  <link rel="stylesheet" href="/tv.css">
+</head>
+<body>
+  <header><strong>AXSTIN TV</strong><button id="change" type="button" class="hidden">Cambiar lista</button></header>
+  <p id="message" role="status"></p>
+  <form id="setup" class="hidden">
+    <label for="code">Escribe el código de tu lista (8 números)</label>
+    <input id="code" inputmode="numeric" autocomplete="off" maxlength="9">
+    <button>Entrar</button>
+    <p>Lo ves en tu teléfono, en la sección Favoritos.</p>
+  </form>
+  <main id="grid"></main>
+  <script src="/tv.js"></script>
+</body></html>
