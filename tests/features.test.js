@@ -18,7 +18,7 @@ test('APK card shows device and only sensitive permissions', () => {
 });
 
 test('short link is three letters at the root, in any case', async () => {
-  const { saveFile, initStorage } = await import('../src/storage/fileStorage.js');
+  const { saveFile, initStorage, deleteRecord } = await import('../src/storage/fileStorage.js');
   const { default: app } = await import('../src/app.js');
   await initStorage();
   const record = await saveFile({ id: 'shorttest', ownerToken: 't', file: Buffer.from('x'), meta: { name: 'a.bin', mime: 'application/octet-stream', size: 1 }, source: 'test' });
@@ -28,5 +28,5 @@ test('short link is three letters at the root, in any case', async () => {
     const res = await fetch(`http://127.0.0.1:${server.address().port}/${record.short.toUpperCase()}`, { redirect: 'manual' });
     assert.equal(res.status, 302);
     assert.equal(res.headers.get('location'), '/api/download/shorttest');
-  } finally { server.close(); }
+  } finally { server.close(); await deleteRecord(record.id); }
 });
