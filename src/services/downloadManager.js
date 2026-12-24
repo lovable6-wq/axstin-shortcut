@@ -1,0 +1,86 @@
+import { resolveAftv, followRedirects } from './aftvResolver.js';
+import { isMediaFire, resolveMediaFire } from './mediafire.js';
+import { looksLikeFile, inspectFile } from './fileDetector.js';
+import { saveFile } from '../storage/fileStorage.js';
+import { newId } from '../utils/identifiers.js';
+
+const maxBytes = () => Number(process.env.MAX_FILE_SIZE_MB || 250) * 1024 * 1024;
+const maxJobs = Math.max(1, Number(process.env.MAX_ACTIVE_JOBS || 1));
+const maxQueue = Math.max(1, Number(process.env.MAX_JOB_QUEUE || 8));
+const waitingJobs = [];
+let activeJobs = 0;
+
+async function acquireJob() {
+  if (activeJobs < maxJobs) { activeJobs++; return; }
+  if (waitingJobs.length >= maxQueue) {
+    throw Object.assign(new Error('El servicio está ocupado. Intenta de nuevo en unos momentos.'), { status: 503 });
+  }
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const index = waitingJobs.findIndex(item => item.resolve === resolve);
+      if (index >= 0) waitingJobs.splice(index, 1);
+      reject(Object.assign(new Error('La solicitud esperó demasiado en la cola.'), { status: 503 }));
+    }, Number(process.env.JOB_QUEUE_TIMEOUT_MS || 30000));
+    waitingJobs.push({ resolve: () => { clearTimeout(timer); activeJobs++; resolve(); } });
+  });
+}
+function releaseJob() {
+  activeJobs = Math.max(0, activeJobs - 1);
+  waitingJobs.shift()?.resolve();
+}
+
+async function runProcessInput(parsed, update, ownerToken) {
+  update('Resolviendo enlace');
+  let target = parsed.url;
+  if (parsed.kind === 'aftv') {
+    const resolved = await resolveAftv(parsed.url);
+    target = resolved.finalUrl;
+  }
+  update('Analizando destino');
+  if (isMediaFire(target)) {
+    const mf = await resolveMediaFire(target);
+    target = mf.downloadUrl;
+  }
+  const { response, url } = await followRedirects(target);
+  if (!response.ok) throw Object.assign(new Error(`El destino respondió HTTP ${response.status}.`), { status: 502 });
+  update('Detectando archivo');
+  if (!looksLikeFile(response.headers, url)) throw Object.assign(new Error('No se detectó un archivo descargable.'), { status: 422 });
+  const declaredLength = Number(response.headers.get('content-length') || 0);
+  if (declaredLength > maxBytes()) throw Object.assign(new Error('El archivo supera el tamaño máximo permitido.'), { status: 413 });
+  update('Descargando archivo');
+  const reader = response.body?.getReader();
+  if (!reader) throw Object.assign(new Error('El servidor no entregó contenido descargable.'), { status: 422 });
+  const chunks = []; let total = 0; let bodyTimedOut = false;
+  const bodyTimer = setTimeout(() => {
+    bodyTimedOut = true;
+    reader.cancel('download timeout').catch(() => {});
+  }, Number(process.env.REQUEST_TIMEOUT_MS || 20000));
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.length;
+      if (total > maxBytes()) {
+        await reader.cancel();
+        throw Object.assign(new Error('El archivo supera el tamaño máximo permitido.'), { status: 413 });
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally { clearTimeout(bodyTimer); }
+  if (bodyTimedOut) throw Object.assign(new Error('La descarga superó el tiempo máximo permitido.'), { status: 504 });
+  if (total === 0) throw Object.assign(new Error('El archivo está vacío.'), { status: 422 });
+  const buffer = Buffer.concat(chunks);
+  const meta = await inspectFile(buffer, response.headers, url);
+  const id = newId();
+  const record = await saveFile({
+    id, ownerToken, file: buffer, meta,
+    source: parsed.kind === 'aftv' ? 'AFTVnews' : new URL(parsed.url).hostname
+  });
+  return { record, ownerToken };
+}
+
+export async function processInput(parsed, update, ownerToken) {
+  await acquireJob();
+  try { return await runProcessInput(parsed, update, ownerToken); }
+  finally { releaseJob(); }
+}

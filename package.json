@@ -1,0 +1,23 @@
+{
+  "name": "axstin-shortcut",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "express": "^4.21.2",
+    "file-type": "^19.6.0",
+    "helmet": "^8.0.0",
+    "mime-types": "^2.1.35",
+    "playwright": "^1.58.0"
+  },
+  "description": "AXSTIN SHORTCUT - secure temporary public download resolver"
+}
