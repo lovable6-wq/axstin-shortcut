@@ -52,7 +52,7 @@ function renderProgress(card, job) {
   if (job.queue) detail = `En cola: posición ${job.queue}`;
   else if (percent !== null) detail = `${detail} · ${percent}% (${humanSize(received)} de ${humanSize(total)})`;
   else if (received) detail = `${detail} · ${humanSize(received)}`;
-  card.replaceChildren(head(card, '● PROCESANDO', 'busy'), el('div', 'detail', detail), bar(percent ?? 0));
+  card.replaceChildren(head(card, '● PROCESANDO', 'busy'), el('div', 'detail', detail), bar(percent || 0));
 }
 function renderMessage(card, status, message, retry) {
   delete card.dataset.file;
@@ -66,7 +66,7 @@ function renderMessage(card, status, message, retry) {
 }
 async function remove(card) {
   const entry = saved().find(x => x.id === card.dataset.file);
-  await api(`/api/files/${card.dataset.file}`, { method: 'DELETE', headers: { Authorization: `Bearer ${entry?.token || ''}` } });
+  await api(`/api/files/${card.dataset.file}`, { method: 'DELETE', headers: { Authorization: `Bearer ${(entry && entry.token) || ''}` } });
   forget(card.dataset.file); clearInterval(card.timer);
   renderMessage(card, 'ELIMINADO', 'El archivo se eliminó y su link ya no funciona.');
 }
@@ -84,7 +84,7 @@ function apkCard(apk) {
 }
 function renderFile(card, file) {
   card.dataset.file = file.id;
-  const link = `${location.origin}/d/${file.short}`;
+  const link = `${location.origin}/${file.short}`;
   const left = el('b'), track = bar(100);
   const meta = el('div', 'meta');
   for (const [name, value] of [['Formato', el('b', '', file.extension || file.mime)], ['Tamaño', el('b', '', humanSize(file.size))], ['Vence en', left]]) {
@@ -105,11 +105,11 @@ function renderFile(card, file) {
   const actions = el('div', 'actions'); actions.append(download, copy, qr, del);
   // Entries restored from history keep the code they came from as their label.
   const fav = el('button', 'ghost', '★ FAVORITO'); fav.type = 'button';
-  fav.addEventListener('click', () => { if (addFavorite(card.label, file.apk?.label || file.name)) fav.textContent = '★ GUARDADO'; });
+  fav.addEventListener('click', () => { if (addFavorite(card.label, (file.apk && file.apk.label) || file.name)) fav.textContent = '★ GUARDADO'; });
   actions.append(fav);
   card.replaceChildren(head(card, '● DISPONIBLE'), el('div', 'file-name', file.name), ...(file.apk ? [apkCard(file.apk)] : []), meta, track, short, actions, image);
 
-  const lifetime = 12 * 60_000;
+  const lifetime = 12 * 60000;
   const tick = () => {
     const ms = Math.max(0, Number(file.expiresAt) - Date.now());
     left.textContent = `${String(Math.floor(ms / 60000)).padStart(2, '0')}:${String(Math.floor(ms % 60000 / 1000)).padStart(2, '0')}`;
@@ -128,7 +128,7 @@ async function run(value, card = newCard(value)) {
         job = await api('/api/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ input: value }) });
       } catch (e) {
         if (![429, 503].includes(e.status) || attempt >= 6) throw e;
-        renderProgress(card, { stage: 'Servidor ocupado, reintentando' }); await sleep(10_000);
+        renderProgress(card, { stage: 'Servidor ocupado, reintentando' }); await sleep(10000);
       }
     }
     for (let misses = 0;;) {
@@ -161,7 +161,7 @@ form.addEventListener('submit', async e => {
   await Promise.all(Array.from({ length: PARALLEL }, async () => { while (queue.length) await run(...queue.shift()); }));
   btn.disabled = false;
 });
-input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!btn.disabled) form.requestSubmit(); } });
+input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!btn.disabled) btn.click(); } });
 $('#delete-all').addEventListener('click', async () => {
   if (!confirm('¿Eliminar todos los archivos de esta lista?')) return;
   for (const card of results.querySelectorAll('[data-file]')) await remove(card).catch(e => showNotice(e.message));
