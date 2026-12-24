@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { randomInt } from 'node:crypto';
 import { tokenHash } from '../utils/identifiers.js';
 const root = path.resolve(process.env.STORAGE_PATH || './data/downloads');
 const manifest = path.join(root, 'metadata.json');
@@ -30,6 +31,13 @@ async function writeManifest() {
   await fs.rename(temp, manifest);
 }
 export function getRecord(id) { return records.get(id); }
+export function getByShort(code) { return allRecords().find(r => r.short === code); }
+// Digits only: it is typed with a TV remote.
+function newShort() {
+  let code;
+  do { code = String(randomInt(1_000_000)).padStart(6, '0'); } while (getByShort(code));
+  return code;
+}
 export function allRecords() { return [...records.values()]; }
 export async function storageBytes() { return allRecords().reduce((n, r) => n + r.size, 0); }
 export async function saveFile({ id, ownerToken, file, meta, source }) {
@@ -38,7 +46,7 @@ export async function saveFile({ id, ownerToken, file, meta, source }) {
   const diskName = `${id}.blob`, target = path.join(root, diskName);
   await fs.writeFile(target, file, { flag: 'wx', mode: 0o600 });
   const now = Date.now(), ttl = Number(process.env.FILE_TTL_SECONDS || 720) * 1000;
-  const record = { id, diskName, name: meta.name, mime: meta.mime, extension: meta.extension, size: meta.size,
+  const record = { id, short: newShort(), diskName, name: meta.name, mime: meta.mime, extension: meta.extension, size: meta.size,
     createdAt: now, expiresAt: now + ttl, state: 'available', source, ownerHash: tokenHash(ownerToken) };
   records.set(id, record);
   try { await persist(); } catch (e) { records.delete(id); await fs.unlink(target).catch(()=>{}); throw e; }

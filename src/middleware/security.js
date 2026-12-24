@@ -1,5 +1,7 @@
 import dns from 'node:dns/promises';
 import net from 'node:net';
+import { lookup } from 'node:dns';
+import { Agent, fetch as undiciFetch } from 'undici';
 
 const allowed = () => (process.env.ALLOWED_DOMAINS || 'go.aftvnews.com,aftvnews.com,mediafire.com,www.mediafire.com')
   .split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
@@ -19,14 +21,28 @@ function publicAddress(address) {
   }
   return false;
 }
-export async function validateExternalUrl(raw) {
+// anyHost: the target of an AFTVnews code may live on any public site. HTTPS and public-IP checks still apply.
+export async function validateExternalUrl(raw, { anyHost = false } = {}) {
   let url;
   try { url = new URL(raw); } catch { throw Object.assign(new Error('URL de destino inválida.'), { status: 400 }); }
   if (url.protocol !== 'https:' || url.username || url.password || url.port) throw Object.assign(new Error('Destino HTTPS no permitido.'), { status: 403 });
   const host = url.hostname.toLowerCase();
-  if (!allowed().some(domain => host === domain || host.endsWith(`.${domain}`))) throw Object.assign(new Error(`Dominio no permitido: ${host}`), { status: 403 });
+  if (!anyHost && !allowed().some(domain => host === domain || host.endsWith(`.${domain}`))) throw Object.assign(new Error(`Dominio no permitido: ${host}`), { status: 403 });
   const records = await dns.lookup(host, { all: true, verbatim: true }).catch(() => []);
   if (!records.length || records.some(record => !publicAddress(record.address))) throw Object.assign(new Error('El destino no resuelve a una dirección pública.'), { status: 403 });
   return url;
+}
+// For hosts outside the allowlist the address is checked again as the socket connects,
+// so a DNS answer that changes after validation cannot reach a private network.
+const publicOnly = new Agent({ connect: { lookup(hostname, options, callback) {
+  lookup(hostname, { ...options, all: true }, (error, records) => {
+    if (error) return callback(error);
+    if (!records.length || records.some(r => !publicAddress(r.address))) return callback(new Error('Dirección no pública'));
+    if (options.all) return callback(null, records);
+    callback(null, records[0].address, records[0].family);
+  });
+} } });
+export function guardedFetch(url, options, anyHost) {
+  return anyHost ? undiciFetch(url, { ...options, dispatcher: publicOnly }) : fetch(url, options);
 }
 export { publicAddress };

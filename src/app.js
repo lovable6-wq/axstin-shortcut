@@ -6,6 +6,7 @@ import resolveRouter from './routes/resolve.js';
 import statusRouter from './routes/status.js';
 import downloadRouter from './routes/download.js';
 import filesRouter from './routes/files.js';
+import linksRouter from './routes/links.js';
 import { rateLimit } from './middleware/rateLimit.js';
 import { browserHealth } from './services/browserService.js';
 
@@ -31,6 +32,7 @@ app.use('/api/status', statusRouter);
 app.use('/api/info', statusRouter);
 app.use('/api/download', downloadRouter);
 app.use('/api/files', filesRouter);
+app.use(linksRouter);
 
 app.use((err, _req, res, _next) => {
   const status = Number.isInteger(err.status) ? err.status : 500;

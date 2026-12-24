@@ -10,19 +10,22 @@ const maxQueue = Math.max(1, Number(process.env.MAX_JOB_QUEUE || 8));
 const waitingJobs = [];
 let activeJobs = 0;
 
-async function acquireJob() {
+export function queuePosition(key) { return waitingJobs.findIndex(item => item.key === key) + 1; }
+
+async function acquireJob(key) {
   if (activeJobs < maxJobs) { activeJobs++; return; }
   if (waitingJobs.length >= maxQueue) {
     throw Object.assign(new Error('El servicio está ocupado. Intenta de nuevo en unos momentos.'), { status: 503 });
   }
   await new Promise((resolve, reject) => {
-    const item = { resolve: () => { clearTimeout(timer); activeJobs++; resolve(); } };
+    const item = { key, resolve: () => { clearTimeout(timer); activeJobs++; resolve(); } };
     const timer = setTimeout(() => {
       const index = waitingJobs.indexOf(item);
       if (index >= 0) waitingJobs.splice(index, 1);
       reject(Object.assign(new Error('La solicitud esperó demasiado en la cola.'), { status: 503 }));
     }, Number(process.env.JOB_QUEUE_TIMEOUT_MS || 300000));
     waitingJobs.push(item);
+    key('En cola');
   });
 }
 function releaseJob() {
@@ -42,11 +45,13 @@ async function runProcessInput(parsed, update, ownerToken) {
     const mf = await resolveMediaFire(target);
     target = mf.downloadUrl;
   }
-  let { response, url } = await followRedirects(target);
+  // A code is a public short link, so its target is not limited to the allowlist.
+  const anyHost = parsed.kind === 'aftv';
+  let { response, url } = await followRedirects(target, { anyHost });
   // Short links only reveal they point to a MediaFire page after redirecting.
   if (response.ok && isMediaFire(url) && response.headers.get('content-type')?.includes('text/html')) {
     await response.body?.cancel();
-    ({ response, url } = await followRedirects((await resolveMediaFire(url)).downloadUrl));
+    ({ response, url } = await followRedirects((await resolveMediaFire(url)).downloadUrl, { anyHost }));
   }
   if (!response.ok) throw Object.assign(new Error(`El destino respondió HTTP ${response.status}.`), { status: 502 });
   update('Detectando archivo');
@@ -73,6 +78,7 @@ async function runProcessInput(parsed, update, ownerToken) {
         throw Object.assign(new Error('El archivo supera el tamaño máximo permitido.'), { status: 413 });
       }
       chunks.push(Buffer.from(value));
+      update('Descargando archivo', { received: total, total: declaredLength });
     }
   } finally { clearTimeout(stallTimer); clearTimeout(totalTimer); }
   if (bodyTimedOut) throw Object.assign(new Error('La descarga superó el tiempo máximo permitido.'), { status: 504 });
@@ -88,7 +94,7 @@ async function runProcessInput(parsed, update, ownerToken) {
 }
 
 export async function processInput(parsed, update, ownerToken) {
-  await acquireJob();
+  await acquireJob(update);
   try { return await runProcessInput(parsed, update, ownerToken); }
   finally { releaseJob(); }
 }

@@ -38,6 +38,9 @@ El almacenamiento debe estar en el volumen montado, no en el filesystem efímero
 
 ## API
 
+- `GET /d/:short` — link corto de 6 dígitos para descargar desde la TV
+- `GET /api/qr/:id` — QR del link corto
+
 - `POST /api/resolve` `{ "input": "5634064" }`
 - `GET /api/status/:id`
 - `GET /api/info/:id`
@@ -50,7 +53,7 @@ La respuesta inicial incluye `id` y `ownerToken`; el frontend conserva el token 
 ## Límites y seguridad
 
 - No se ejecuta ningún archivo descargado.
-- Los destinos deben estar dentro de `ALLOWED_DOMAINS`; los dominios permitidos se consideran una decisión explícita del operador.
+- Las URL pegadas deben estar dentro de `ALLOWED_DOMAINS`. El destino de un código AFTVnews puede ser cualquier sitio HTTPS público; la IP se vuelve a validar al conectar.
 - Se bloquean IP privadas, loopback, link-local, multicast y reservadas tras resolver DNS. Las redirecciones se vuelven a validar.
 - Se aplican límites de tasa, tamaño, tiempo, almacenamiento y saltos de redirección.
 - No se eluden CAPTCHA, autenticación, paywalls ni otras protecciones.

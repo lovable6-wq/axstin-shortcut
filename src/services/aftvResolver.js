@@ -1,18 +1,18 @@
 import * as cheerio from 'cheerio';
-import { validateExternalUrl } from '../middleware/security.js';
+import { validateExternalUrl, guardedFetch } from '../middleware/security.js';
 import { inspectPublicPage } from './browserService.js';
 const timeout = () => Number(process.env.REQUEST_TIMEOUT_MS || 20000);
-export async function followRedirects(rawUrl, { maxRedirects = 8, method = 'GET', allowHttpCodePage = false } = {}) {
+export async function followRedirects(rawUrl, { maxRedirects = 8, method = 'GET', allowHttpCodePage = false, anyHost = false } = {}) {
   let current = rawUrl;
   for (let i = 0; i <= maxRedirects; i++) {
     // Some AFTVnews codes are only served over HTTP. Host and IP checks still apply.
     const parsed = new URL(current);
     const httpCodePage = allowHttpCodePage && parsed.protocol === 'http:' && /(^|\.)aftvnews\.com$/.test(parsed.hostname);
-    const url = await validateExternalUrl(httpCodePage ? current.replace(/^http:/, 'https:') : current);
+    const url = await validateExternalUrl(httpCodePage ? current.replace(/^http:/, 'https:') : current, { anyHost });
     if (httpCodePage) url.protocol = 'http:';
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeout());
     let response;
-    try { response = await fetch(url, { method, redirect: 'manual', signal: controller.signal, headers: { 'User-Agent': 'AXSTIN-SHORTCUT/1.0', Accept: '*/*' } }); }
+    try { response = await guardedFetch(url, { method, redirect: 'manual', signal: controller.signal, headers: { 'User-Agent': 'AXSTIN-SHORTCUT/1.0', Accept: '*/*' } }, anyHost); }
     catch (e) { throw Object.assign(new Error(e.name === 'AbortError' ? 'El destino tardó demasiado en responder.' : 'No se pudo conectar con el destino.'), { status: 502 }); }
     finally { clearTimeout(timer); }
     if ([301,302,303,307,308].includes(response.status)) {
@@ -35,13 +35,14 @@ export async function resolveAftv(input) {
   } catch (error) {
     if (error.status === 403 || error.status === 404) throw error;
     // Network-only resolution remains a safe fallback when browser runtime is unavailable.
-    const result = await followRedirects(input, { allowHttpCodePage: true });
+    const result = await followRedirects(input, { allowHttpCodePage: true, anyHost: true });
     let finalUrl = result.url;
     if (/(^|\.)aftvnews\.com$/.test(new URL(finalUrl).hostname)) {
       const href = cheerio.load(await result.response.text())('#redirect_message a').attr('href');
       // Downloads themselves are always fetched over HTTPS.
       if (href) finalUrl = new URL(href, finalUrl).toString().replace(/^http:/, 'https:');
     }
+    if (!result.response.bodyUsed) await result.response.body?.cancel();
     return { ...result, finalUrl, browserFallback: true };
   }
 }
