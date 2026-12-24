@@ -37,11 +37,11 @@ async function writeManifest() {
 export async function setApkInfo(record, apk) { record.apk = apk; await persist(); }
 export function getRecord(id) { return records.get(id); }
 export function getByShort(code) { return allRecords().find(r => r.short === code); }
-// Four letters, typed with a TV remote; i, l and o are left out because they read like 1 and 0.
+// Three letters, typed with a TV remote; i, l and o are left out because they read like 1 and 0.
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz';
 function newShort() {
   let code;
-  do { code = Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join(''); } while (getByShort(code));
+  do { code = Array.from({ length: 3 }, () => LETTERS[randomInt(LETTERS.length)]).join(''); } while (code === 'api' || getByShort(code));
   return code;
 }
 export function allRecords() { return [...records.values()]; }
