@@ -1,3 +1,4 @@
+import * as cheerio from 'cheerio';
 import { validateExternalUrl } from '../middleware/security.js';
 import { inspectPublicPage } from './browserService.js';
 const timeout = () => Number(process.env.REQUEST_TIMEOUT_MS || 20000);
@@ -26,11 +27,16 @@ export async function resolveAftv(input) {
     const browser = await inspectPublicPage(input);
     if (browser.httpStatus >= 400) throw Object.assign(new Error(`AFTVnews respondió HTTP ${browser.httpStatus}.`), { status: 404 });
     if (browser.downloadUrl) return { finalUrl: browser.downloadUrl, pageUrl: browser.finalUrl, browser };
-    return { finalUrl: browser.finalUrl, browser };
+    return { finalUrl: browser.redirectUrl || browser.finalUrl, browser };
   } catch (error) {
     if (error.status === 403 || error.status === 404) throw error;
     // Network-only resolution remains a safe fallback when browser runtime is unavailable.
     const result = await followRedirects(input);
-    return { ...result, finalUrl: result.url, browserFallback: true };
+    let finalUrl = result.url;
+    if (/(^|\.)aftvnews\.com$/.test(new URL(finalUrl).hostname)) {
+      const href = cheerio.load(await result.response.text())('#redirect_message a').attr('href');
+      if (href) finalUrl = new URL(href, finalUrl).toString();
+    }
+    return { ...result, finalUrl, browserFallback: true };
   }
 }
