@@ -7,3 +7,8 @@ textarea{min-width:0;flex:1;border:0;outline:0;background:transparent;padding:10
 .bar{height:5px;border-radius:5px;background:#ffffff12;overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#805bd0,#b49aff);transition:width .4s}
 .short{margin:15px 0;padding:11px 13px;border:1px dashed #a78bfa55;border-radius:10px}.short small{display:block;color:#898394;font-size:8px;letter-spacing:.14em;margin-bottom:5px}.short span{font:700 17px ui-monospace,monospace;overflow-wrap:anywhere;user-select:all}
 .actions{flex-wrap:wrap}.qr{display:block;width:190px;margin:15px auto 0;border-radius:10px;background:#fff}
+
+.apk{display:flex;gap:13px;margin-top:14px;align-items:flex-start}.apk img{width:52px;height:52px;border-radius:12px;flex:none}.apk b{display:block;font-size:13px}.apk small{display:block;margin-top:4px;color:#aaa4b2;font-size:10px;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.tags span{font-size:9px;padding:4px 8px;border-radius:20px;background:#d9a44122;border:1px solid #d9a44155;color:#f0cd8a}.tags span.safe{background:#9ce0b911;border-color:#9ce0b933;color:#9ce0b9}
+.favorites{margin-top:18px;padding:19px;border-radius:15px;text-align:left}.favorites a{color:#bda5f6;font-size:9px;letter-spacing:.12em}
+.fav{display:flex;align-items:center;gap:8px;margin-bottom:8px}.fav span{flex:1;font-size:13px;overflow-wrap:anywhere}.fav button{height:34px;padding:0 12px}

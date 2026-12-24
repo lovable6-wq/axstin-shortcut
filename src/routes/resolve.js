@@ -15,7 +15,7 @@ router.post('/', async (req, res, next) => {
     res.status(202).json({ ok: true, id: jobId, state: 'processing', ownerToken });
     processInput(parsed, job.update, ownerToken).then(({ record }) => {
       Object.assign(job, { state: 'available', stage: 'Archivo disponible', fileId: record.id, ownerToken,
-        info: { name: record.name, mime: record.mime, extension: record.extension, size: record.size, expiresAt: record.expiresAt, short: record.short } });
+        info: { name: record.name, mime: record.mime, extension: record.extension, size: record.size, expiresAt: record.expiresAt, short: record.short, apk: record.apk } });
     }).catch(error => Object.assign(job, { state: 'error', stage: 'Error de procesamiento', error: error.message || 'No se pudo procesar el enlace.' }))
       // Finished jobs are dropped so the map does not grow forever.
       .finally(() => setTimeout(() => jobs.delete(jobId), 30 * 60_000).unref());
