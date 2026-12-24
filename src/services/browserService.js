@@ -66,7 +66,7 @@ export async function closeBrowser() {
 }
 export async function inspectPublicPage(rawUrl) {
   await acquire();
-  let context;
+  let context, killer;
   try {
     const url = await validateExternalUrl(rawUrl);
     const instance = await getBrowser();
@@ -78,6 +78,8 @@ export async function inspectPublicPage(rawUrl) {
       locale: 'es-MX',
       userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
     });
+    // page.evaluate has no timeout of its own: a page stuck in a loop would hold the only slot forever.
+    killer = setTimeout(() => context.close().catch(() => {}), timeoutMs * 2);
     const page = await context.newPage();
     page.setDefaultNavigationTimeout(timeoutMs);
     page.setDefaultTimeout(Math.min(timeoutMs, 5000));
@@ -119,6 +121,7 @@ export async function inspectPublicPage(rawUrl) {
     if (error.status) throw error;
     throw Object.assign(new Error('No se pudo inspeccionar la página con Chromium.'), { status: 502, cause: error });
   } finally {
+    clearTimeout(killer);
     await context?.close().catch(() => {});
     release();
   }

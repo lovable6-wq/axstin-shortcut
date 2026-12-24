@@ -37,6 +37,11 @@ export function summarize(manifest) {
 
 // The card is extra information: a file that cannot be parsed is still delivered.
 export async function readApkInfo(file) {
-  try { return summarize(await new ApkParser(file).parse()); }
+  let timer;
+  try {
+    const slow = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), 30_000); });
+    return summarize(await Promise.race([new ApkParser(file).parse(), slow]));
+  }
   catch (error) { console.warn('[apk] could not read info:', error.message || error); return undefined; }
+  finally { clearTimeout(timer); }
 }

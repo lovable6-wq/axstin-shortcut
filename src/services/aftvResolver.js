@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio';
 import { validateExternalUrl, guardedFetch } from '../middleware/security.js';
 import { inspectPublicPage } from './browserService.js';
+import { readText } from '../utils/http.js';
 const timeout = () => Number(process.env.REQUEST_TIMEOUT_MS || 20000);
 export async function followRedirects(rawUrl, { maxRedirects = 8, method = 'GET', allowHttpCodePage = false, anyHost = false } = {}) {
   let current = rawUrl;
@@ -38,7 +39,7 @@ export async function resolveAftv(input) {
     const result = await followRedirects(input, { allowHttpCodePage: true, anyHost: true });
     let finalUrl = result.url;
     if (/(^|\.)aftvnews\.com$/.test(new URL(finalUrl).hostname)) {
-      const href = cheerio.load(await result.response.text())('#redirect_message a').attr('href');
+      const href = cheerio.load(await readText(result.response))('#redirect_message a').attr('href');
       // Downloads themselves are always fetched over HTTPS.
       if (href) finalUrl = new URL(href, finalUrl).toString().replace(/^http:/, 'https:');
     }

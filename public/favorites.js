@@ -3,8 +3,12 @@
   const box = document.querySelector('#favorites'), list = document.querySelector('#fav-list'), tv = document.querySelector('#tv-code');
   const random = length => [...crypto.getRandomValues(new Uint8Array(length))];
   const newCode = () => random(8).map(n => n % 10).join('');
-  const load = () => JSON.parse(localStorage.getItem('favorites') || 'null')
-    || { code: newCode(), token: random(24).map(n => n.toString(16).padStart(2, '0')).join(''), items: [] };
+  const read = () => {
+    try { const data = JSON.parse(localStorage.getItem('favorites')); return data && Array.isArray(data.items) ? data : null; }
+    catch { return null; }
+  };
+  const fresh = { code: newCode(), token: random(24).map(n => n.toString(16).padStart(2, '0')).join(''), items: [] };
+  const load = () => read() || fresh;
   const store = data => localStorage.setItem('favorites', JSON.stringify(data));
 
   async function sync(retry = true) {

@@ -3,7 +3,8 @@ const grid = document.querySelector('#grid'), setup = document.querySelector('#s
 const change = document.querySelector('#change'), message = document.querySelector('#message');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function api(url, options) {
-  const r = await fetch(url, options), data = await r.json().catch(() => ({}));
+  const r = await fetch(url, options).catch(() => { throw new Error('Sin conexión. Revisa el internet de la tele.'); });
+  const data = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(data.error || 'Error ' + r.status), { status: r.status });
   return data;
 }
@@ -32,8 +33,14 @@ function tile(item) {
     try {
       status.textContent = 'Preparando…';
       const job = await api('/api/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ input: item.value }) });
-      for (;;) {
-        const data = await api('/api/status/' + job.id);
+      for (let misses = 0;;) {
+        let data;
+        try { data = await api('/api/status/' + job.id); misses = 0; }
+        catch (e) {
+          if (e.status === 404) throw new Error('El servidor se reinició. Presiona OK otra vez.');
+          if (++misses > 15) throw e;
+          await sleep(2000); continue;
+        }
         if (data.state === 'error') throw new Error(data.error);
         if (data.state === 'available') {
           status.textContent = 'Listo. Descargando… ' + location.host + '/d/' + data.file.short;
