@@ -8,7 +8,7 @@ const live = record => record && record.expiresAt > Date.now();
 
 // Short link to type on a TV. Rate limited so codes cannot be guessed in bulk.
 // TV keyboards like to capitalize the first letter, so case is ignored.
-router.get(/^\/([a-z]{4})\/?$/i, rateLimit, (req, res) => {
+router.get(/^\/([a-z]{3})\/?$/i, rateLimit, (req, res) => {
   const record = getByShort(req.params[0].toLowerCase());
   if (!live(record)) return res.status(404).type('text').send('Enlace expirado o inexistente.');
   res.redirect(`/api/download/${record.id}`);
