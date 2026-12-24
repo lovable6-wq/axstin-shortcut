@@ -4,7 +4,9 @@ import { getRecord } from '../storage/fileStorage.js';
 import { queuePosition } from '../services/downloadManager.js';
 const router = Router();
 router.get('/:id', (req, res) => {
-  const job = getJob(req.params.id);
+  let job = getJob(req.params.id);
+  if (job?.state === 'available' && !(getRecord(job.fileId)?.expiresAt > Date.now()))
+    job = { ...job, state: 'error', error: 'El archivo ya expiró o se eliminó.' };
   if (job) return res.json({ ok: true, id: job.id, state: job.state, stage: job.stage, error: job.error,
     progress: job.progress, queue: queuePosition(job.update) || undefined,
     file: job.state === 'available' ? { id: job.fileId, ...job.info } : undefined });

@@ -12,7 +12,8 @@ const remember = entry => sessionStorage.setItem('files', JSON.stringify([...sav
 const forget = id => sessionStorage.setItem('files', JSON.stringify(saved().filter(x => x.id !== id)));
 
 async function api(url, options) {
-  const r = await fetch(url, options), data = await r.json().catch(() => ({}));
+  const r = await fetch(url, options).catch(() => { throw new Error('Sin conexión. Revisa tu internet.'); });
+  const data = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(data.error || `Error ${r.status}`), { status: r.status });
   return data;
 }
@@ -130,8 +131,15 @@ async function run(value, card = newCard(value)) {
         renderProgress(card, { stage: 'Servidor ocupado, reintentando' }); await sleep(10_000);
       }
     }
-    for (;;) {
-      const data = await api(`/api/status/${job.id}`);
+    for (let misses = 0;;) {
+      let data;
+      try { data = await api(`/api/status/${job.id}`); misses = 0; }
+      catch (e) {
+        // A dropped connection or a server restarting is not a failed job yet.
+        if (e.status === 404) throw new Error('El servidor se reinició. Toca reintentar.');
+        if (++misses > 15) throw e;
+        await sleep(2000); continue;
+      }
       if (data.state === 'error') throw new Error(data.error);
       if (data.state === 'available') {
         remember({ id: data.file.id, token: job.ownerToken, label: card.label });

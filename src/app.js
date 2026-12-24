@@ -39,6 +39,7 @@ app.use('/api/lists', listsRouter);
 app.use((err, _req, res, _next) => {
   const status = Number.isInteger(err.status) ? err.status : 500;
   if (status >= 500) console.error('[http-error]', err.message);
-  res.status(status).json({ ok: false, error: status >= 500 ? 'Error interno del servidor.' : err.message });
+  if (res.headersSent) return res.end();
+  res.status(status).json({ ok: false, error: status >= 500 ? 'Error interno del servidor.' : err.type ? 'Solicitud inválida.' : err.message });
 });
 export default app;

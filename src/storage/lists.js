@@ -11,7 +11,7 @@ const file = () => path.join(storageRoot(), 'lists.json');
 async function load() {
   if (lists) return lists;
   let data = [];
-  try { data = JSON.parse(await fs.readFile(file(), 'utf8')); } catch { /* first run */ }
+  try { data = new Map(JSON.parse(await fs.readFile(file(), 'utf8'))); } catch { /* first run, or a damaged file */ }
   lists ||= new Map(data);
   return lists;
 }

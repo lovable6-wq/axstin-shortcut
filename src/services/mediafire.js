@@ -2,6 +2,7 @@ import * as cheerio from 'cheerio';
 import { validateExternalUrl } from '../middleware/security.js';
 import { followRedirects } from './aftvResolver.js';
 import { inspectPublicPage } from './browserService.js';
+import { readText } from '../utils/http.js';
 
 export function isMediaFire(url) { try { return new URL(url).hostname === 'mediafire.com' || new URL(url).hostname.endsWith('.mediafire.com'); } catch { return false; } }
 export async function resolveMediaFire(pageUrl) {
@@ -20,7 +21,7 @@ export async function resolveMediaFire(pageUrl) {
   if (!href) {
     const { response, url } = await followRedirects(pageUrl);
     if (!response.ok) throw Object.assign(new Error('El archivo de MediaFire no está disponible.'), { status: 404 });
-    const html = await response.text();
+    const html = await readText(response);
     if (/captcha|verify you are human|sign in to continue/i.test(html)) throw Object.assign(new Error('MediaFire requiere CAPTCHA o autenticación; el procesamiento se detuvo.'), { status: 403 });
     const $ = cheerio.load(html);
     href = $('#downloadButton').attr('href') || $('a[aria-label*="Download"]').attr('href') || $('a#download_link').attr('href');
